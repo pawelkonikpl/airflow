@@ -1,0 +1,32 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: airflow-init
+  namespace: airflow
+spec:
+  ttlSecondsAfterFinished: 300
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init
+          image: apache/airflow:2.8.1
+          command:
+            - bash
+            - -c
+            - |                                                                                                                                                                                                  
+              airflow db migrate && airflow users create --username admin --firstname Admin --lastname User --role Admin --email admin@example.com --password "$ADMIN_PASSWORD"
+          env:
+            - name: AIRFLOW__DATABASE__SQL_ALCHEMY_CONN
+              valueFrom:
+                secretKeyRef:
+                  name: airflow-secrets
+                  key: db-connection
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: airflow-secrets
+                  key: admin-password
+          envFrom:
+            - configMapRef:
+                name: airflow-config
